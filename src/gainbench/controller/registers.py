@@ -21,6 +21,23 @@ CREATE TABLE IF NOT EXISTS writes (
     digest TEXT NOT NULL,
     label TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS preparations (
+    prep_id TEXT PRIMARY KEY,
+    label TEXT NOT NULL,
+    window TEXT NOT NULL,
+    base_revision INTEGER NOT NULL,
+    serial TEXT NOT NULL,
+    layout_id TEXT NOT NULL,
+    digest TEXT NOT NULL,
+    image BLOB NOT NULL,
+    gains TEXT NOT NULL,
+    scope TEXT NOT NULL DEFAULT 'complete',
+    status TEXT NOT NULL,
+    receipt_revision INTEGER,
+    receipt_window TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 
 
@@ -67,3 +84,32 @@ def write(conn, row, digest, payload, label):
     conn.execute('UPDATE controller SET revision=?, spent=1, image=? WHERE slot=1', (revision, payload))
     conn.execute('INSERT INTO writes VALUES (?, ?, ?, ?)', (revision, row['window'], digest, label))
     return revision
+
+
+def get_preparation(conn, prep_id):
+    return conn.execute('SELECT * FROM preparations WHERE prep_id=?', (prep_id,)).fetchone()
+
+
+def list_preparations(conn):
+    return conn.execute('SELECT * FROM preparations ORDER BY rowid').fetchall()
+
+
+def insert_preparation(conn, row):
+    conn.execute(
+        'INSERT INTO preparations (prep_id, label, window, base_revision, serial, layout_id, '
+        'digest, image, gains, scope, status, receipt_revision, receipt_window, created_at, updated_at) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)',
+        (
+            row['prep_id'], row['label'], row['window'], row['base_revision'],
+            row['serial'], row['layout_id'], row['digest'], row['image'], row['gains'],
+            row['scope'], 'prepared', row['created_at'], row['updated_at'],
+        ),
+    )
+
+
+def mark_preparation_consumed(conn, prep_id, revision, window, updated_at):
+    conn.execute(
+        'UPDATE preparations SET status=?, receipt_revision=?, receipt_window=?, updated_at=? '
+        'WHERE prep_id=?',
+        ('consumed', revision, window, updated_at, prep_id),
+    )

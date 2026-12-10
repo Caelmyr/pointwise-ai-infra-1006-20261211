@@ -11,6 +11,20 @@ PYTHONPATH=src python3 -m gainbench bench --cycles 20
 PYTHONPATH=src python3 -m gainbench fuzz --trials 20
 ```
 
+## east 先到、west 晚到的维护流程
+
+`fixtures/sweep-first.jsonl` 与 `fixtures/sweep-return.jsonl` 分两次导入同一窗口；
+采用“保留本窗口唯一写入给 east+west 完整镜像”的策略，用 `readiness` 决定能否
+交付、用 `prepare` + `activate --prep` 生成并下装跨重启可重试的准备单。完整可运行
+命令、准备单换窗/重试语义和本次实际交付结果见 **[docs/WORKFLOW.md](docs/WORKFLOW.md)**。
+
+一键可执行验证（上传顺序/重复运输编号/拆分宽度 parity、冲突负例、真实换窗+重启
+后的旧准备单与原回执重试）：
+
+```sh
+python3 scripts/verify_workflow.py
+```
+
 ## 设备操作
 
 以当前探头布局验证采样片，检查遮罩后的增益，生成设备镜像，并把整镜像写入设备控制器。`demo` 使用临时目录执行一次完整维护操作。

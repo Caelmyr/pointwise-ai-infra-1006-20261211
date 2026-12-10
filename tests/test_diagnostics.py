@@ -37,8 +37,17 @@ class TestDiagnostics(unittest.TestCase):
                 self.assertEqual(result, {'trials': 3, 'seed': seed, 'divergent': 0, 'examples': []})
 
     def test_bench_samples_real_work(self):
+        # Two synthetic cycles reuse the same generation/addresses with
+        # different readings; the address-exact fold marks those heads
+        # conflicted instead of pooling the overlapping sweeps.
         result = bench(layout(), 2, 1)
         self.assertEqual(result['records'], 8)
-        self.assertEqual(result['ready_heads'], 2)
+        self.assertEqual(result['shipments'], 8)
+        self.assertEqual(result['ready_heads'], 0)
         self.assertGreater(result['p95_ms'], 0)
         self.assertGreater(result['peak_bytes'], 0)
+
+    def test_bench_single_cycle_is_ready(self):
+        result = bench(layout(), 1, 1)
+        self.assertEqual(result['records'], 4)
+        self.assertEqual(result['ready_heads'], 2)

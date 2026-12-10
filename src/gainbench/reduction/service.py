@@ -20,13 +20,55 @@ def inspect(layout, fragments: Iterable):
 def require_full(layout, report):
     if report.generation != layout.generation:
         raise ValueError('inspection has the wrong generation')
-    partial = [head.head for head in report.heads if head.status != 'ready']
-    if partial:
-        raise ValueError('inspection incomplete: ' + ', '.join(partial))
+    blockers = []
+    for head in report.heads:
+        if head.status == 'ready':
+            continue
+        if head.status == 'conflict':
+            addresses = ', '.join(item['address'] for item in head.conflicts)
+            blockers.append(f'{head.head} (conflicting evidence at {addresses})')
+        else:
+            detail = head.status
+            if head.missing:
+                detail += f', missing parts {list(head.missing)}'
+            blockers.append(f'{head.head} ({detail})')
+    if blockers:
+        raise ValueError('inspection incomplete: ' + '; '.join(blockers))
     gains = report.patch()
     if set(gains) != {head.code for head in layout.heads}:
         raise ValueError('inspection does not cover the layout')
     return gains
+
+
+def blocker_summary(layout, report):
+    """Queryable, machine-readable readiness blockers for every head."""
+    min_live = {head.code: head.min_live for head in layout.heads}
+    blockers = []
+    for head in report.heads:
+        if head.status == 'ready':
+            continue
+        entry = {
+            'head': head.head,
+            'status': head.status,
+            'missing': list(head.missing),
+            'addresses': head.addresses,
+            'conflicts': [dict(item) for item in head.conflicts],
+            'reason': head.status,
+        }
+        if head.status == 'missing-fragments':
+            entry['reason'] = (
+                'part(s) without any current-generation valid slot: '
+                + ', '.join(str(part) for part in head.missing)
+            )
+        elif head.status == 'insufficient-samples':
+            entry['reason'] = (
+                f'only {head.totals.live} unique valid slots; '
+                f'minimum {min_live.get(head.head, "?")}'
+            )
+        elif head.status == 'conflict':
+            entry['reason'] = 'conflicting valid evidence at one or more physical addresses'
+        blockers.append(entry)
+    return blockers
 
 
 def compare(left, right):

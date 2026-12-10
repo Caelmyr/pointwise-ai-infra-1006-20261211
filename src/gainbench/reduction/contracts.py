@@ -26,6 +26,8 @@ class HeadReport:
     missing: tuple[int, ...]
     totals: Totals
     clipped: bool
+    addresses: int = 0
+    conflicts: tuple[dict, ...] = ()
 
     def describe(self):
         return {
@@ -35,6 +37,8 @@ class HeadReport:
             'missing': list(self.missing),
             'totals': self.totals.describe(),
             'clipped': self.clipped,
+            'addresses': self.addresses,
+            'conflicts': [dict(conflict) for conflict in self.conflicts],
         }
 
 
@@ -47,10 +51,14 @@ class Inspection:
     def patch(self):
         return {head.head: head.gain for head in self.heads if head.status == 'ready'}
 
+    def conflict_heads(self):
+        return tuple(head.head for head in self.heads if head.status == 'conflict')
+
     def describe(self):
         return {
             'generation': self.generation,
             'shipments': self.shipments,
             'heads': [head.describe() for head in self.heads],
             'ready_gains': self.patch(),
+            'conflict_heads': list(self.conflict_heads()),
         }

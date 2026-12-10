@@ -16,11 +16,27 @@ class TestReduction(unittest.TestCase):
                 self.assertEqual(nearest_even(numerator, 2), expected)
 
     def test_empty_and_masked_degenerate(self):
+        # Two transport fragments cover east parts 0 and 1, but every slot is
+        # mask-closed: a part with no current valid slot has not arrived.
         rows = decode(fragment(mask=0), fragment(part=1, shipment='next', mask=0)).rows
         first, second = inspect(layout(), rows).heads
-        self.assertEqual(first.status, 'insufficient-samples')
+        self.assertEqual(first.status, 'missing-fragments')
+        self.assertEqual(first.missing, (0, 1))
+        self.assertEqual(first.addresses, 0)
+        self.assertEqual(second.status, 'missing-fragments')
         self.assertEqual(second.missing, (0, 1))
         self.assertIsNone(first.gain)
+
+    def test_masked_part_then_live_part_arrives(self):
+        rows = decode(
+            fragment(mask=0),
+            fragment(part=1, shipment='next', value=13, weight=3),
+        ).rows
+        east, west = inspect(layout(), rows).heads
+        self.assertEqual(east.status, 'missing-fragments')
+        self.assertEqual(east.missing, (0,))
+        self.assertEqual(east.addresses, 1)
+        self.assertEqual(west.missing, (0, 1))
 
     def test_order_and_retransmission(self):
         original = samples().rows

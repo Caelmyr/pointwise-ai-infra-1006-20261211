@@ -3,7 +3,8 @@ import json
 from urllib.parse import parse_qs, urlsplit
 
 ROUTES = {
-    'GET': ['/healthz', '/routes', '/layout', '/inspection', '/device', '/journal', '/writes'],
+    'GET': ['/healthz', '/routes', '/layout', '/inspection', '/readiness', '/device',
+            '/journal', '/writes', '/windows', '/preparations'],
     'POST': ['/shipments', '/provision', '/maintenance-window'],
 }
 
@@ -27,8 +28,10 @@ def dispatch(app, method, target, payload=None):
             return 200, app.journal(after, limit)
         getter = {
             '/healthz': lambda: {'ready': True}, '/routes': lambda: ROUTES,
-            '/layout': app.layout, '/inspection': app.inspect, '/device': app.device,
-            '/writes': app.history,
+            '/layout': app.layout, '/inspection': app.inspect, '/readiness': app.readiness,
+            '/device': app.device,
+            '/writes': app.history, '/windows': app.windows,
+            '/preparations': app.preparations,
         }[uri.path]
         return 200, getter()
     except ValueError as error:
