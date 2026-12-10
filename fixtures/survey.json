@@ -1,0 +1,28 @@
+{
+  "serial": "ridge-06",
+  "generation": "field-7",
+  "heads": [
+    {
+      "head": "east",
+      "factory_gain": 2,
+      "fragments": 2,
+      "slots_per_fragment": 2,
+      "gain_range": [
+        -64,
+        64
+      ],
+      "min_live": 2
+    },
+    {
+      "head": "west",
+      "factory_gain": 3,
+      "fragments": 2,
+      "slots_per_fragment": 2,
+      "gain_range": [
+        -64,
+        64
+      ],
+      "min_live": 2
+    }
+  ]
+}

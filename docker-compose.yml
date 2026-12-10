@@ -1,0 +1,9 @@
+services:
+  app:
+    build: .
+    ports:
+      - '127.0.0.1:21285:8080'
+    volumes:
+      - bench-state:/app/state
+volumes:
+  bench-state:
